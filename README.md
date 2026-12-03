@@ -13,3 +13,13 @@ on pushes and pull requests.
 
 The workflow scanned the Terraform source before deployment. The lab
 required no AWS credentials or deployed resources.
+
+## Secure S3 with Terraform and Checkov
+
+I added a [Terraform configuration](secure-s3/main.tf) for an S3 bucket with Block Public Access, SSE-S3 encryption, and versioning.
+
+`terraform validate` passed locally. In GitHub Actions, Checkov passed all four S3 Block Public Access checks, with zero failures and zero skipped checks.
+
+![Checkov scan showing all four S3 Block Public Access checks passed](checkov-s3-public-access-passed.png)
+
+This lab validated the Terraform configuration before deployment. Live AWS verification is still pending.
