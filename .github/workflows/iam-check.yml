@@ -15,3 +15,6 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install checkov
       - run: checkov -f main.tf --framework terraform --check CKV_AWS_355
+
+      - name: Check S3 Block Public Access
+        run: checkov -d secure-s3 --framework terraform --check CKV_AWS_53,CKV_AWS_54,CKV_AWS_55,CKV_AWS_56
