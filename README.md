@@ -22,4 +22,4 @@ I added a [Terraform configuration](secure-s3/main.tf) for an S3 bucket with Blo
 
 ![Checkov scan showing all four S3 Block Public Access checks passed](checkov-s3-public-access-passed.png)
 
-This lab validated the Terraform configuration before deployment. Live AWS verification is still pending.
+Scope: I validated the Terraform configuration locally and verified all four S3 Block Public Access settings with Checkov in GitHub Actions. Live deployment and verification in AWS are planned as a follow-up.
