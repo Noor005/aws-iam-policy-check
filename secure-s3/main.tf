@@ -12,7 +12,7 @@ provider "aws" {
 }
 
 resource "aws_s3_bucket" "lab" {
-  bucket_prefix = "secure-s3-lab-"
+  bucket = "noor005-oidc-secure-s3-365025465658"
 }
 
 resource "aws_s3_bucket_public_access_block" "lab" {
