@@ -1,0 +1,94 @@
+name: Secure S3 OIDC Deployment
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "secure-s3/**"
+      - ".github/workflows/oidc-secure-s3.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: secure-s3-oidc-deployment
+  cancel-in-progress: false
+
+jobs:
+  deploy-verify-cleanup:
+    name: Deploy, Verify, and Clean Up
+    runs-on: ubuntu-latest
+
+    env:
+      AWS_REGION: us-east-2
+      BUCKET_NAME: noor005-oidc-secure-s3-365025465658
+      TF_IN_AUTOMATION: true
+
+    defaults:
+      run:
+        working-directory: secure-s3
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+          terraform_wrapper: false
+
+      - name: Configure temporary AWS credentials with OIDC
+        id: aws-creds
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+          role-session-name: GitHubActionsSecureS3
+          mask-aws-account-id: true
+
+      - name: Verify temporary AWS identity
+        run: aws sts get-caller-identity --query Arn --output text
+
+      - name: Check Terraform formatting
+        run: terraform fmt -check
+
+      - name: Initialize Terraform
+        run: terraform init -backend=false
+
+      - name: Validate Terraform
+        run: terraform validate
+
+      - name: Plan secure S3 deployment
+        run: terraform plan -input=false
+
+      - name: Deploy secure S3 bucket
+        run: terraform apply -auto-approve -input=false
+
+      - name: Verify S3 security controls
+        run: |
+          echo "Block Public Access:"
+          aws s3api get-public-access-block --bucket "$BUCKET_NAME"
+
+          echo "SSE-S3 encryption:"
+          aws s3api get-bucket-encryption --bucket "$BUCKET_NAME"
+
+          echo "Versioning:"
+          aws s3api get-bucket-versioning --bucket "$BUCKET_NAME"
+
+      - name: Destroy lab infrastructure
+        if: ${{ always() && steps.aws-creds.outcome == 'success' }}
+        run: terraform destroy -auto-approve -input=false
+
+      - name: Confirm bucket cleanup
+        if: ${{ always() && steps.aws-creds.outcome == 'success' }}
+        run: |
+          if aws s3api head-bucket --bucket "$BUCKET_NAME" 2>/dev/null; then
+            echo "Bucket cleanup failed."
+            exit 1
+          else
+            echo "Cleanup confirmed: the lab bucket no longer exists."
+          fi
